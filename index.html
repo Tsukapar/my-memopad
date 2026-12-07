@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>My Memo Timeline</title>
+  <style>
+    :root {
+      --bg-color: #000000;
+      --card-bg: #000000;
+      --border-color: #2f3336;
+      --text-main: #e7e9ea;
+      --text-sub: #71767b;
+      --accent-color: #1d9bf0;
+      --accent-hover: #1a8cd8;
+      --danger-color: #f4212e;
+      --search-bg: #202327;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      border-left: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+    }
+
+    /* ヘッダー */
+    header {
+      position: sticky;
+      top: 0;
+      background-color: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(231, 233, 234, 0.1);
+    }
+
+    /* 投稿エリア */
+    .composer {
+      display: flex;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      background-color: #333639;
+      flex-shrink: 0;
+    }
+
+    .composer-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 1.05rem;
+      resize: none;
+      outline: none;
+      min-height: 60px;
+      font-family: inherit;
+    }
+
+    textarea::placeholder {
+      color: var(--text-sub);
+    }
+
+    /* 画像プレビュー */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .preview-item {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .preview-item img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .remove-img-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .composer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .media-label {
+      color: var(--accent-color);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .media-label:hover {
+      background-color: rgba(29, 155, 240, 0.1);
+    }
+
+    .post-btn {
+      background-color: var(--accent-color);
+      color: #fff;
+      border: none;
+      border-radius: 9999px;
+      padding: 8px 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .post-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 検索バー */
+    .search-bar-wrap {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-color);
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background-color: var(--search-bg);
+      border: 1px solid transparent;
+      border-radius: 9999px;
+      padding: 8px 14px;
+      gap: 8px;
+    }
+
+    .search-box:focus-within {
+      background-color: #000;
+      border-color: var(--accent-color);
+    }
+
+    .search-icon {
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .search-box:focus-within .search-icon {
+      color: var(--accent-color);
+    }
+
+    #searchInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      min-width: 0;
+    }
+
+    #searchInput::placeholder {
+      color: var(--text-sub);
+    }
+
+    .clear-search-btn {
+      display: none;
+      background: var(--accent-color);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .clear-search-btn.visible {
+      display: inline-flex;
+    }
+
+    .search-status {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-top: 6px;
+      padding-left: 4px;
+      display: none;
+    }
+
+    .search-status.visible {
+      display: block;
+    }
+
+    /* タイムライン */
+    .post-card {
+      display: flex;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      gap: 12px;
+    }
+
+    .post-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .post-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .post-time {
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 2px 6px;
+    }
+
+    .delete-btn:hover {
+      color: var(--danger-color);
+    }
+
+    .post-text {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+    }
+
+    .post-images {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .post-images img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    /* モーダル（設定・画像拡大） */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(91, 112, 131, 0.4);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: #000;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+
+    .form-group input[type="text"] {
+      width: 100%;
+      background: #000;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .btn-outline {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 10px;
+      border-radius: 9999px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .btn-outline:hover {
+      background-color: rgba(231, 233, 234, 0.1);
+    }
+
+    /* 画像拡大ビュー */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-sub);
+      padding: 40px 16px;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>メモ</h1>
+    <button class="icon-btn" id="openSettingsBtn" title="設定">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 投稿フォーム -->
+  <section class="composer">
+    <img id="composerAvatar" class="avatar" src="" alt="avatar">
+    <div class="composer-main">
+      <textarea id="memoInput" placeholder="いまどうしてる？（メモを入力）" rows="2"></textarea>
+      <div id="previewGrid" class="preview-grid"></div>
+      <div class="composer-footer">
+        <label class="media-label" title="画像を追加">
+          <input type="file" id="imageInput" accept="image/*" multiple hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </label>
+        <button id="postBtn" class="post-btn" disabled>記録する</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 検索バー -->
+  <section class="search-bar-wrap">
+    <div class="search-box">
+      <span class="search-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input type="text" id="searchInput" placeholder="メモや日時を検索...">
+      <button type="button" id="clearSearchBtn" class="clear-search-btn" title="検索をクリア">✕</button>
+    </div>
+    <div id="searchStatus" class="search-status"></div>
+  </section>
+
+  <!-- タイムライン -->
+  <main id="timeline"></main>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>プロフィール・データ管理</h2>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+      <div class="form-group">
+        <label>表示名</label>
+        <input type="text" id="nameInput" placeholder="自分">
+      </div>
+      <div class="form-group">
+        <label>アイコン画像を変更</label>
+        <input type="file" id="avatarInput" accept="image/*">
+      </div>
+      <button id="saveProfileBtn" class="post-btn" style="width: 100%; margin-bottom: 16px;">プロフィールを保存</button>
+
+      <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 16px 0;">
+
+      <div class="form-group">
+        <label>バックアップ（データ保全用）</label>
+        <button id="exportBtn" class="btn-outline">JSONで書き出し（保存）</button>
+        <label class="btn-outline" style="display: block; text-align: center; cursor: pointer;">
+          JSONから復元（読み込み）
+          <input type="file" id="importInput" accept=".json" hidden>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 画像拡大モーダル -->
+  <div id="lightbox" class="lightbox">
+    <img id="lightboxImg" src="" alt="拡大画像">
+  </div>
+
+  <script>
+    const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#71767b"><rect width="24" height="24" fill="#202327"/><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`
+    );
+
+    const DB_NAME = "TwitterLikeMemoDB";
+    const DB_VERSION = 1;
+    let db;
+    let pendingImages = [];
+    let allPosts = [];
+    let profile = {
+      name: localStorage.getItem("memo_user_name") || "自分",
+      avatar: localStorage.getItem("memo_user_avatar") || DEFAULT_AVATAR
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("posts")) {
+            database.createObjectStore("posts", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    function compressImage(file, maxWidth = 1200, quality = 0.8) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatDate(timestamp) {
+      const d = new Date(timestamp);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+    }
+
+    function applyProfileUI() {
+      document.getElementById("composerAvatar").src = profile.avatar;
+      document.getElementById("nameInput").value = profile.name;
+    }
+
+    const memoInput = document.getElementById("memoInput");
+    const postBtn = document.getElementById("postBtn");
+
+    function updatePostButtonState() {
+      const hasText = memoInput.value.trim().length > 0;
+      const hasImages = pendingImages.length > 0;
+      postBtn.disabled = !(hasText || hasImages);
+    }
+
+    memoInput.addEventListener("input", () => {
+      memoInput.style.height = "auto";
+      memoInput.style.height = memoInput.scrollHeight + "px";
+      updatePostButtonState();
+    });
+
+    document.getElementById("imageInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files);
+      for (const file of files) {
+        const compressed = await compressImage(file);
+        pendingImages.push(compressed);
+      }
+      renderPreviews();
+      updatePostButtonState();
+      e.target.value = "";
+    });
+
+    function renderPreviews() {
+      const grid = document.getElementById("previewGrid");
+      grid.innerHTML = "";
+      pendingImages.forEach((src, index) => {
+        const div = document.createElement("div");
+        div.className = "preview-item";
+        div.innerHTML = `
+          <img src="${src}" alt="preview">
+          <button class="remove-img-btn" onclick="removePendingImage(${index})">✕</button>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    window.removePendingImage = (index) => {
+      pendingImages.splice(index, 1);
+      renderPreviews();
+      updatePostButtonState();
+    };
+
+    postBtn.addEventListener("click", async () => {
+      const text = memoInput.value.trim();
+      if (!text && pendingImages.length === 0) return;
+
+      const post = {
+        id: Date.now(),
+        text: text,
+        images: [...pendingImages],
+        createdAt: Date.now()
+      };
+
+      const tx = db.transaction(["posts"], "readwrite");
+      tx.objectStore("posts").add(post);
+      tx.oncomplete = () => {
+        memoInput.value = "";
+        memoInput.style.height = "60px";
+        pendingImages = [];
+        renderPreviews();
+        updatePostButtonState();
+        loadTimeline();
+      };
+    });
+
+    window.deletePost = (id) => {
+      if (!confirm("このメモを削除しますか？")) return;
+      const tx = db.transaction(["posts"], "readwrite");
+      tx.objectStore("posts").delete(id);
+      tx.oncomplete = () => loadTimeline();
+    };
+
+    // 検索制御
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const searchStatus = document.getElementById("searchStatus");
+
+    searchInput.addEventListener("input", () => {
+      const hasQuery = searchInput.value.trim().length > 0;
+      clearSearchBtn.classList.toggle("visible", hasQuery);
+      renderTimeline();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearSearchBtn.classList.remove("visible");
+      renderTimeline();
+      searchInput.focus();
+    });
+
+    function loadTimeline() {
+      const tx = db.transaction(["posts"], "readonly");
+      const req = tx.objectStore("posts").getAll();
+      req.onsuccess = () => {
+        allPosts = req.result.sort((a, b) => b.createdAt - a.createdAt);
+        renderTimeline();
+      };
+    }
+
+    function renderTimeline() {
+      const rawQuery = searchInput.value.trim();
+      const query = rawQuery.toLowerCase();
+      const timeline = document.getElementById("timeline");
+      timeline.innerHTML = "";
+
+      const filteredPosts = query
+        ? allPosts.filter((post) => {
+            const textMatch = (post.text || "").toLowerCase().includes(query);
+            const dateMatch = formatDate(post.createdAt).toLowerCase().includes(query);
+            return textMatch || dateMatch;
+          })
+        : allPosts;
+
+      if (query) {
+        searchStatus.textContent = `「${rawQuery}」の検索結果：${filteredPosts.length}件`;
+        searchStatus.classList.add("visible");
+      } else {
+        searchStatus.textContent = "";
+        searchStatus.classList.remove("visible");
+      }
+
+      if (filteredPosts.length === 0) {
+        if (query) {
+          timeline.innerHTML = `<div class="empty-state">「${escapeHTML(rawQuery)}」に一致するメモはありません。</div>`;
+        } else {
+          timeline.innerHTML = `<div class="empty-state">まだメモがありません。<br>上の欄から最初のつぶやきを記録してみましょう。</div>`;
+        }
+        return;
+      }
+
+      filteredPosts.forEach((post) => {
+        const card = document.createElement("article");
+        card.className = "post-card";
+
+        const imagesHTML = post.images && post.images.length > 0
+          ? `<div class="post-images">${post.images.map(img => `<img src="${img}" onclick="openLightbox('${img}')">`).join("")}</div>`
+          : "";
+
+        card.innerHTML = `
+          <img class="avatar" src="${profile.avatar}" alt="avatar">
+          <div class="post-content">
+            <div class="post-header">
+              <div class="post-meta">
+                <span class="user-name">${escapeHTML(profile.name)}</span>
+                <span class="post-time">· ${formatDate(post.createdAt)}</span>
+              </div>
+              <button class="delete-btn" onclick="deletePost(${post.id})">削除</button>
+            </div>
+            ${post.text ? `<div class="post-text">${escapeHTML(post.text)}</div>` : ""}
+            ${imagesHTML}
+          </div>
+        `;
+        timeline.appendChild(card);
+      });
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    const settingsModal = document.getElementById("settingsModal");
+    document.getElementById("openSettingsBtn").onclick = () => settingsModal.classList.add("active");
+    document.getElementById("closeSettingsBtn").onclick = () => settingsModal.classList.remove("active");
+
+    document.getElementById("saveProfileBtn").onclick = async () => {
+      const newName = document.getElementById("nameInput").value.trim() || "自分";
+      const avatarFile = document.getElementById("avatarInput").files[0];
+
+      profile.name = newName;
+      localStorage.setItem("memo_user_name", newName);
+
+      if (avatarFile) {
+        const compressedAvatar = await compressImage(avatarFile, 300, 0.85);
+        profile.avatar = compressedAvatar;
+        localStorage.setItem("memo_user_avatar", compressedAvatar);
+      }
+
+      applyProfileUI();
+      renderTimeline();
+      settingsModal.classList.remove("active");
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const tx = db.transaction(["posts"], "readonly");
+      const req = tx.objectStore("posts").getAll();
+      req.onsuccess = () => {
+        const backupData = {
+          profile: profile,
+          posts: req.result
+        };
+        const blob = new Blob([JSON.stringify(backupData)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `memo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+    };
+
+    document.getElementById("importInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const data = JSON.parse(event.target.result);
+          if (data.profile) {
+            profile = data.profile;
+            localStorage.setItem("memo_user_name", profile.name);
+            localStorage.setItem("memo_user_avatar", profile.avatar);
+            applyProfileUI();
+          }
+          if (Array.isArray(data.posts)) {
+            const tx = db.transaction(["posts"], "readwrite");
+            const store = tx.objectStore("posts");
+            data.posts.forEach(p => store.put(p));
+            tx.oncomplete = () => {
+              loadTimeline();
+              alert("復元が完了しました。");
+              settingsModal.classList.remove("active");
+            };
+          }
+        } catch (err) {
+          alert("ファイルの読み込みに失敗しました。");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    const lightbox = document.getElementById("lightbox");
+    window.openLightbox = (src) => {
+      document.getElementById("lightboxImg").src = src;
+      lightbox.classList.add("active");
+    };
+    lightbox.onclick = () => lightbox.classList.remove("active");
+
+    initDB().then(() => {
+      applyProfileUI();
+      loadTimeline();
+    });
+  </script>
+</body>
+</html>
