@@ -17,6 +17,7 @@
       --accent-hover: #1a8cd8;
       --danger-color: #f4212e;
       --search-bg: #202327;
+      --pin-bg: rgba(29, 155, 240, 0.12);
     }
 
     * {
@@ -154,18 +155,32 @@
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid var(--border-color);
+      gap: 8px;
     }
 
-    .media-label {
+    .tool-buttons {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .media-label,
+    .tool-btn {
       color: var(--accent-color);
+      background: transparent;
+      border: none;
       cursor: pointer;
-      padding: 6px;
-      border-radius: 50%;
+      padding: 6px 8px;
+      border-radius: 9999px;
       display: inline-flex;
       align-items: center;
+      gap: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
     }
 
-    .media-label:hover {
+    .media-label:hover,
+    .tool-btn:hover {
       background-color: rgba(29, 155, 240, 0.1);
     }
 
@@ -178,6 +193,7 @@
       font-weight: 700;
       font-size: 0.95rem;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .post-btn:disabled {
@@ -273,9 +289,23 @@
       gap: 12px;
     }
 
+    .post-card.pinned {
+      background-color: var(--pin-bg);
+    }
+
     .post-content {
       flex: 1;
       min-width: 0;
+    }
+
+    .pin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-color);
+      margin-bottom: 4px;
     }
 
     .post-header {
@@ -283,6 +313,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 4px;
+      gap: 8px;
     }
 
     .post-meta {
@@ -304,6 +335,29 @@
       white-space: nowrap;
     }
 
+    .post-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pin-btn {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-size: 0.82rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .pin-btn:hover,
+    .pin-btn.active {
+      color: var(--accent-color);
+      background-color: rgba(29, 155, 240, 0.12);
+    }
+
     .delete-btn {
       background: none;
       border: none;
@@ -317,11 +371,44 @@
       color: var(--danger-color);
     }
 
-    .post-text {
-      white-space: pre-wrap;
-      word-wrap: break-word;
+    .post-body {
       font-size: 0.98rem;
       margin-bottom: 8px;
+      word-wrap: break-word;
+    }
+
+    .post-line {
+      white-space: pre-wrap;
+      min-height: 1.4em;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 3px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent-color);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .check-row input[type="checkbox"]:checked + .check-text {
+      text-decoration: line-through;
+      color: var(--text-sub);
     }
 
     .post-images {
@@ -455,17 +542,22 @@
   <section class="composer">
     <img id="composerAvatar" class="avatar" src="" alt="avatar">
     <div class="composer-main">
-      <textarea id="memoInput" placeholder="いまどうしてる？（メモを入力）" rows="2"></textarea>
+      <textarea id="memoInput" placeholder="いまどうしてる？（- [ ] でチェック項目も作れます）" rows="2"></textarea>
       <div id="previewGrid" class="preview-grid"></div>
       <div class="composer-footer">
-        <label class="media-label" title="画像を追加">
-          <input type="file" id="imageInput" accept="image/*" multiple hidden>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-        </label>
+        <div class="tool-buttons">
+          <label class="media-label" title="画像を追加">
+            <input type="file" id="imageInput" accept="image/*" multiple hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </label>
+          <button type="button" id="addCheckBtn" class="tool-btn" title="チェックボックス行を追加">
+            ☑ チェック追加
+          </button>
+        </div>
         <button id="postBtn" class="post-btn" disabled>記録する</button>
       </div>
     </div>
@@ -605,9 +697,30 @@
       postBtn.disabled = !(hasText || hasImages);
     }
 
-    memoInput.addEventListener("input", () => {
+    function autoResizeTextarea() {
       memoInput.style.height = "auto";
       memoInput.style.height = memoInput.scrollHeight + "px";
+    }
+
+    memoInput.addEventListener("input", () => {
+      autoResizeTextarea();
+      updatePostButtonState();
+    });
+
+    // チェックボックス行の挿入ボタン
+    document.getElementById("addCheckBtn").addEventListener("click", () => {
+      const start = memoInput.selectionStart ?? memoInput.value.length;
+      const end = memoInput.selectionEnd ?? memoInput.value.length;
+      const before = memoInput.value.slice(0, start);
+      const after = memoInput.value.slice(end);
+      const needsNewlineBefore = before.length > 0 && !before.endsWith("\n");
+      const prefix = needsNewlineBefore ? "\n- [ ] " : "- [ ] ";
+
+      memoInput.value = before + prefix + after;
+      const newCursorPos = start + prefix.length;
+      memoInput.focus();
+      memoInput.setSelectionRange(newCursorPos, newCursorPos);
+      autoResizeTextarea();
       updatePostButtonState();
     });
 
@@ -642,14 +755,39 @@
       updatePostButtonState();
     };
 
+    // テキストを通常行・チェックボックス行に分解
+    function parseLines(text) {
+      return (text || "").split("\n").map((line) => {
+        const uncheckedMatch = line.match(/^(?:-\s*)?\[\s\]\s?(.*)$/);
+        if (uncheckedMatch) {
+          return { type: "checkbox", checked: false, label: uncheckedMatch[1] };
+        }
+        const checkedMatch = line.match(/^(?:-\s*)?\[[xX]\]\s?(.*)$/);
+        if (checkedMatch) {
+          return { type: "checkbox", checked: true, label: checkedMatch[1] };
+        }
+        return { type: "text", label: line };
+      });
+    }
+
+    function stringifyLines(lines) {
+      return lines.map((item) => {
+        if (item.type === "checkbox") {
+          return `${item.checked ? "[x]" : "[ ]"} ${item.label}`;
+        }
+        return item.label;
+      }).join("\n");
+    }
+
     postBtn.addEventListener("click", async () => {
-      const text = memoInput.value.trim();
-      if (!text && pendingImages.length === 0) return;
+      const rawText = memoInput.value;
+      if (!rawText.trim() && pendingImages.length === 0) return;
 
       const post = {
         id: Date.now(),
-        text: text,
+        text: rawText.trim(),
         images: [...pendingImages],
+        pinned: false,
         createdAt: Date.now()
       };
 
@@ -664,6 +802,32 @@
         loadTimeline();
       };
     });
+
+    // ピン留め切り替え
+    window.togglePin = (id) => {
+      const target = allPosts.find((p) => p.id === id);
+      if (!target) return;
+      target.pinned = !target.pinned;
+
+      const tx = db.transaction(["posts"], "readwrite");
+      tx.objectStore("posts").put(target);
+      tx.oncomplete = () => loadTimeline();
+    };
+
+    // チェックボックス切り替え＆保存
+    window.toggleCheckbox = (postId, lineIndex, checked) => {
+      const target = allPosts.find((p) => p.id === postId);
+      if (!target) return;
+      const lines = parseLines(target.text);
+      if (!lines[lineIndex] || lines[lineIndex].type !== "checkbox") return;
+
+      lines[lineIndex].checked = checked;
+      target.text = stringifyLines(lines);
+
+      const tx = db.transaction(["posts"], "readwrite");
+      tx.objectStore("posts").put(target);
+      tx.oncomplete = () => renderTimeline();
+    };
 
     window.deletePost = (id) => {
       if (!confirm("このメモを削除しますか？")) return;
@@ -690,13 +854,40 @@
       searchInput.focus();
     });
 
+    function sortPosts(posts) {
+      return [...posts].sort((a, b) => {
+        const pinA = a.pinned ? 1 : 0;
+        const pinB = b.pinned ? 1 : 0;
+        if (pinA !== pinB) return pinB - pinA;
+        return b.createdAt - a.createdAt;
+      });
+    }
+
     function loadTimeline() {
       const tx = db.transaction(["posts"], "readonly");
       const req = tx.objectStore("posts").getAll();
       req.onsuccess = () => {
-        allPosts = req.result.sort((a, b) => b.createdAt - a.createdAt);
+        allPosts = sortPosts(req.result);
         renderTimeline();
       };
+    }
+
+    function renderPostBody(post) {
+      if (!post.text) return "";
+      const lines = parseLines(post.text);
+      const htmlLines = lines.map((item, idx) => {
+        if (item.type === "checkbox") {
+          return `
+            <label class="check-row">
+              <input type="checkbox" ${item.checked ? "checked" : ""} onchange="toggleCheckbox(${post.id}, ${idx}, this.checked)">
+              <span class="check-text">${escapeHTML(item.label)}</span>
+            </label>
+          `;
+        }
+        return `<div class="post-line">${escapeHTML(item.label)}</div>`;
+      }).join("");
+
+      return `<div class="post-body">${htmlLines}</div>`;
     }
 
     function renderTimeline() {
@@ -705,13 +896,14 @@
       const timeline = document.getElementById("timeline");
       timeline.innerHTML = "";
 
+      const sorted = sortPosts(allPosts);
       const filteredPosts = query
-        ? allPosts.filter((post) => {
+        ? sorted.filter((post) => {
             const textMatch = (post.text || "").toLowerCase().includes(query);
             const dateMatch = formatDate(post.createdAt).toLowerCase().includes(query);
             return textMatch || dateMatch;
           })
-        : allPosts;
+        : sorted;
 
       if (query) {
         searchStatus.textContent = `「${rawQuery}」の検索結果：${filteredPosts.length}件`;
@@ -732,23 +924,33 @@
 
       filteredPosts.forEach((post) => {
         const card = document.createElement("article");
-        card.className = "post-card";
+        card.className = `post-card${post.pinned ? " pinned" : ""}`;
 
         const imagesHTML = post.images && post.images.length > 0
           ? `<div class="post-images">${post.images.map(img => `<img src="${img}" onclick="openLightbox('${img}')">`).join("")}</div>`
           : "";
 
+        const pinBadgeHTML = post.pinned
+          ? `<div class="pin-badge">📌 ピン留め済み</div>`
+          : "";
+
         card.innerHTML = `
           <img class="avatar" src="${profile.avatar}" alt="avatar">
           <div class="post-content">
+            ${pinBadgeHTML}
             <div class="post-header">
               <div class="post-meta">
                 <span class="user-name">${escapeHTML(profile.name)}</span>
                 <span class="post-time">· ${formatDate(post.createdAt)}</span>
               </div>
-              <button class="delete-btn" onclick="deletePost(${post.id})">削除</button>
+              <div class="post-actions">
+                <button class="pin-btn ${post.pinned ? "active" : ""}" onclick="togglePin(${post.id})">
+                  ${post.pinned ? "解除" : "ピン"}
+                </button>
+                <button class="delete-btn" onclick="deletePost(${post.id})">削除</button>
+              </div>
             </div>
-            ${post.text ? `<div class="post-text">${escapeHTML(post.text)}</div>` : ""}
+            ${renderPostBody(post)}
             ${imagesHTML}
           </div>
         `;
@@ -757,7 +959,7 @@
     }
 
     function escapeHTML(str) {
-      return str.replace(/[&<>"']/g, (m) => ({
+      return (str || "").replace(/[&<>"']/g, (m) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[m]));
     }
